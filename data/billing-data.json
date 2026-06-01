@@ -1,0 +1,126 @@
+{
+  "meta": {
+    "version": 1,
+    "createdAt": "2026-06-01T14:34:40.500Z",
+    "updatedAt": "2026-06-01T15:02:50.381Z"
+  },
+  "counters": {
+    "customer": 2,
+    "product": 2,
+    "invoice": 2,
+    "payment": 1
+  },
+  "customers": [
+    {
+      "id": "customer_000001",
+      "name": "Acme Corp",
+      "email": null,
+      "phone": "+1 555 0100",
+      "address": "12 Market Street",
+      "createdAt": "2026-06-01T14:34:40.514Z"
+    },
+    {
+      "id": "customer_000002",
+      "name": "Stripe Test User",
+      "email": "test.user@example.com",
+      "phone": "+1 555 0142",
+      "address": "77 Payment Lane, Test City, CA 90001",
+      "createdAt": "2026-06-01T15:02:50.363Z"
+    }
+  ],
+  "products": [
+    {
+      "id": "product_000001",
+      "name": "Consulting Session",
+      "description": "One hour consulting",
+      "sku": "SRV-001",
+      "price": 50,
+      "currency": "USD",
+      "taxRate": 20,
+      "active": true,
+      "createdAt": "2026-06-01T14:34:40.528Z"
+    },
+    {
+      "id": "product_000002",
+      "name": "Stripe Test Consulting",
+      "description": "Demo service for Stripe checkout testing",
+      "sku": "STRIPE-TEST-001",
+      "price": 100,
+      "currency": "USD",
+      "taxRate": 20,
+      "active": true,
+      "createdAt": "2026-06-01T15:02:50.373Z"
+    }
+  ],
+  "invoices": [
+    {
+      "id": "invoice_000001",
+      "customerId": "customer_000001",
+      "customerName": "Acme Corp",
+      "currency": "USD",
+      "items": [
+        {
+          "productId": "product_000001",
+          "description": "Consulting Session",
+          "quantity": 2,
+          "unitPrice": 50,
+          "taxRate": 20,
+          "currency": "USD",
+          "lineSubtotal": 100,
+          "lineTax": 20,
+          "lineTotal": 120
+        }
+      ],
+      "subtotal": 100,
+      "taxTotal": 20,
+      "discount": 0,
+      "total": 120,
+      "dueDate": null,
+      "notes": null,
+      "issuedAt": "2026-06-01T14:34:40.541Z",
+      "paymentIds": [
+        "payment_000001"
+      ]
+    },
+    {
+      "id": "invoice_000002",
+      "customerId": "customer_000002",
+      "customerName": "Stripe Test User",
+      "currency": "USD",
+      "items": [
+        {
+          "productId": "product_000002",
+          "description": "Stripe test invoice",
+          "quantity": 1,
+          "unitPrice": 100,
+          "taxRate": 20,
+          "currency": "USD",
+          "lineSubtotal": 100,
+          "lineTax": 20,
+          "lineTotal": 120
+        }
+      ],
+      "subtotal": 100,
+      "taxTotal": 20,
+      "discount": 0,
+      "total": 120,
+      "dueDate": "2026-06-15T00:00:00.000Z",
+      "notes": "Generated from the test user shortcut.",
+      "issuedAt": "2026-06-01T15:02:50.381Z",
+      "paymentIds": []
+    }
+  ],
+  "payments": [
+    {
+      "id": "payment_000001",
+      "invoiceId": "invoice_000001",
+      "currency": "USD",
+      "amount": 120,
+      "method": "card",
+      "reference": "TXN-1001",
+      "paidAt": "2026-06-01T14:34:40.554Z"
+    }
+  ],
+  "stripeSessions": [],
+  "stripeEvents": []
+}

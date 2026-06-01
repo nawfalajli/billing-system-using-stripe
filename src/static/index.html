@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Billing System using Stripe</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero card">
+        <div>
+          <p class="eyebrow">Billing desk</p>
+          <h1>Billing System using Stripe</h1>
+          <p class="hero-copy">
+            Track customers, products, invoices, and payments from a lightweight local server with JSON storage.
+          </p>
+        </div>
+
+        <div class="hero-metrics">
+          <div class="metric">
+            <span>Server</span>
+            <strong id="serverStatus">Checking...</strong>
+          </div>
+          <div class="metric">
+            <span>Storage</span>
+            <strong>Local JSON</strong>
+          </div>
+        </div>
+      </header>
+
+      <main class="stack">
+        <section class="stats-grid" id="summaryCards" aria-live="polite"></section>
+
+        <section class="card section-card">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Money flow</p>
+              <h2>Currency summary</h2>
+            </div>
+            <p class="section-note">Revenue and outstanding balances are grouped by currency.</p>
+          </div>
+          <div id="currencyTotals" class="currency-grid"></div>
+        </section>
+
+        <section class="card section-card test-user-card">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Stripe test user</p>
+              <h2>Quick test data</h2>
+            </div>
+            <p class="section-note">
+              Use this sample profile to create a Stripe-ready invoice without filling every field by hand.
+            </p>
+          </div>
+
+          <div class="test-user-grid">
+            <div class="detail-box">
+              <span>Profile</span>
+              <strong>Stripe Test User</strong>
+              <p class="muted">test.user@example.com</p>
+              <p class="muted">+1 555 0142</p>
+            </div>
+            <div class="detail-box">
+              <span>Address</span>
+              <strong>77 Payment Lane</strong>
+              <p class="muted">Test City, CA 90001</p>
+              <p class="muted">Perfect for checkout and webhook testing.</p>
+            </div>
+            <div class="detail-box">
+              <span>Flow</span>
+              <strong>Customer -> Product -> Invoice -> Stripe</strong>
+              <p class="muted">The shortcut below creates a full billing set and opens the Stripe checkout link when available.</p>
+            </div>
+          </div>
+
+          <div class="test-user-actions">
+            <button type="button" id="loadTestCustomerButton" class="secondary">Load test customer</button>
+            <button type="button" id="createTestBillingButton">Create test billing set</button>
+          </div>
+
+          <div id="testUserResult" class="test-user-result" aria-live="polite"></div>
+        </section>
+
+        <section class="workspace-grid">
+          <article class="card form-card">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Customers</p>
+                <h2>Add customer</h2>
+              </div>
+            </div>
+            <form id="customerForm" class="form-stack" autocomplete="off">
+              <label>
+                Name
+                <input name="name" type="text" placeholder="Acme Corporation" required />
+              </label>
+              <label>
+                Email
+                <input name="email" type="email" placeholder="billing@acme.com" />
+              </label>
+              <label>
+                Phone
+                <input name="phone" type="text" placeholder="+1 555 0100" />
+              </label>
+              <label>
+                Address
+                <textarea name="address" rows="3" placeholder="12 Market Street"></textarea>
+              </label>
+              <button type="submit">Create customer</button>
+            </form>
+          </article>
+
+          <article class="card form-card">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Catalog</p>
+                <h2>Add product</h2>
+              </div>
+            </div>
+            <form id="productForm" class="form-stack" autocomplete="off">
+              <label>
+                Name
+                <input name="name" type="text" placeholder="Consulting Session" required />
+              </label>
+              <label>
+                Description
+                <textarea name="description" rows="3" placeholder="One hour consulting"></textarea>
+              </label>
+              <div class="grid-2">
+                <label>
+                  Price
+                  <input name="price" type="number" step="0.01" min="0" placeholder="120" required />
+                </label>
+                <label>
+                  Tax rate %
+                  <input name="taxRate" type="number" step="0.01" min="0" max="100" placeholder="20" />
+                </label>
+              </div>
+              <div class="grid-2">
+                <label>
+                  Currency
+                  <input name="currency" type="text" maxlength="3" value="USD" />
+                </label>
+                <label>
+                  SKU
+                  <input name="sku" type="text" placeholder="SRV-001" />
+                </label>
+              </div>
+              <button type="submit">Create product</button>
+            </form>
+          </article>
+
+          <article class="card form-card">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Invoices</p>
+                <h2>Create invoice</h2>
+              </div>
+            </div>
+            <form id="invoiceForm" class="form-stack" autocomplete="off">
+              <div class="grid-2">
+                <label>
+                  Customer
+                  <select name="customerId" id="invoiceCustomerSelect" required></select>
+                </label>
+                <label>
+                  Product
+                  <select name="productId" id="invoiceProductSelect">
+                    <option value="">Custom line item</option>
+                  </select>
+                </label>
+              </div>
+              <label>
+                Description
+                <input name="description" type="text" placeholder="Project retainer" required />
+              </label>
+              <div class="grid-3">
+                <label>
+                  Quantity
+                  <input name="quantity" type="number" step="0.01" min="0.01" value="1" required />
+                </label>
+                <label>
+                  Unit price
+                  <input name="unitPrice" type="number" step="0.01" min="0" required />
+                </label>
+                <label>
+                  Tax rate %
+                  <input name="taxRate" type="number" step="0.01" min="0" max="100" value="0" />
+                </label>
+              </div>
+              <div class="grid-3">
+                <label>
+                  Currency
+                  <input name="currency" type="text" maxlength="3" value="USD" />
+                </label>
+                <label>
+                  Discount
+                  <input name="discount" type="number" step="0.01" min="0" value="0" />
+                </label>
+                <label>
+                  Due date
+                  <input name="dueDate" type="date" />
+                </label>
+              </div>
+              <label>
+                Notes
+                <textarea name="notes" rows="3" placeholder="Payment instructions or internal notes"></textarea>
+              </label>
+              <button type="submit">Create invoice</button>
+            </form>
+          </article>
+
+          <article class="card form-card">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Payments</p>
+                <h2>Record payment</h2>
+              </div>
+            </div>
+            <form id="paymentForm" class="form-stack" autocomplete="off">
+              <label>
+                Invoice
+                <select name="invoiceId" id="paymentInvoiceSelect" required></select>
+              </label>
+              <div class="grid-2">
+                <label>
+                  Amount
+                  <input name="amount" type="number" step="0.01" min="0.01" required />
+                </label>
+                <label>
+                  Method
+                  <select name="method">
+                    <option value="cash">Cash</option>
+                    <option value="card">Card</option>
+                    <option value="bank_transfer">Bank transfer</option>
+                    <option value="mobile_money">Mobile money</option>
+                    <option value="other">Other</option>
+                  </select>
+                </label>
+              </div>
+              <label>
+                Reference
+                <input name="reference" type="text" placeholder="Receipt or transaction ID" />
+              </label>
+              <button type="submit">Save payment</button>
+            </form>
+          </article>
+        </section>
+
+        <section class="records-grid">
+          <article class="card table-card">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">People</p>
+                <h2>Customers</h2>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                  </tr>
+                </thead>
+                <tbody id="customersTableBody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card table-card">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Catalog</p>
+                <h2>Products</h2>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Price</th>
+                    <th>Tax</th>
+                  </tr>
+                </thead>
+                <tbody id="productsTableBody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card table-card">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Invoices</p>
+                <h2>Recent invoices</h2>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Invoice</th>
+                    <th>Customer</th>
+                    <th>Total</th>
+                    <th>Balance</th>
+                    <th>Status</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="invoicesTableBody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <aside class="card details-card" id="invoiceDetailsCard">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Details</p>
+                <h2>Invoice details</h2>
+              </div>
+            </div>
+            <div id="invoiceDetails" class="details-empty">
+              Select an invoice to see its line items and payment history.
+            </div>
+          </aside>
+        </section>
+
+        <section class="card table-card">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Payments</p>
+              <h2>Recent payments</h2>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Payment</th>
+                  <th>Invoice</th>
+                  <th>Customer</th>
+                  <th>Amount</th>
+                  <th>Method</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="paymentsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </div>
+  </body>
+</html>
